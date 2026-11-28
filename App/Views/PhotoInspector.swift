@@ -4,7 +4,8 @@ import SwiftUI
 /// 写真詳細画面の右側に表示する情報パネル。
 ///
 /// 一般的な写真編集アプリでは調整用の UI を置く場所だが、このアプリは自動現像なので、
-/// 選べるのはプリセットだけにし、あとは自動補正の内容・スコア・撮影情報の表示に充てる。
+/// 選べるのはプリセットだけにし、あとは自動補正の内容・スコアの表示に充てる。
+/// 撮影情報は詳細画面の写真の周囲の余白に表示する。
 struct PhotoInspector: View {
     @Environment(AppModel.self) private var model
     let asset: PhotoAsset
@@ -16,7 +17,6 @@ struct PhotoInspector: View {
                 presetSection(catalog)
                 autoToneSection(catalog)
                 scoreSection(catalog)
-                captureSection
             }
             .formStyle(.grouped)
         }
@@ -98,31 +98,6 @@ struct PhotoInspector: View {
         }
     }
 
-    // MARK: - 撮影情報
-
-    private var captureSection: some View {
-        let m = asset.metadata
-        return Section("撮影情報") {
-            LabeledContent("ファイル", value: asset.fileName)
-            if let date = m.captureDate {
-                LabeledContent("撮影日時", value: date.formatted(date: .abbreviated, time: .standard))
-            }
-            if let camera = [m.cameraMake, m.cameraModel].compactMap({ $0 }).joined(separator: " ").nonEmpty {
-                LabeledContent("カメラ", value: camera)
-            }
-            if let lens = m.lensModel { LabeledContent("レンズ", value: lens) }
-            if let focal = m.focalLength { LabeledContent("焦点距離", value: "\(Int(focal.rounded())) mm") }
-            if let f = m.fNumber { LabeledContent("絞り", value: "f/\(f.formatted(.number.precision(.fractionLength(0...1))))") }
-            if let t = m.exposureTime {
-                LabeledContent("シャッター速度", value: t >= 1 ? "\(t.formatted()) 秒" : "1/\(Int((1 / t).rounded())) 秒")
-            }
-            if let iso = m.iso { LabeledContent("ISO", value: "\(iso)") }
-            if let w = m.pixelWidth, let h = m.pixelHeight {
-                LabeledContent("画素数", value: "\(w) × \(h)")
-            }
-        }
-    }
-
     // MARK: - 表示形式
 
     private func decimal(_ value: Float) -> String {
@@ -136,8 +111,4 @@ struct PhotoInspector: View {
     private func signed(_ value: Double, unit: String) -> String {
         value.formatted(.number.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false))) + unit
     }
-}
-
-private extension String {
-    var nonEmpty: String? { isEmpty ? nil : self }
 }
