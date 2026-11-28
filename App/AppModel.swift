@@ -96,7 +96,7 @@ final class AppModel {
                 errorMessage = "フォルダに RAW ファイルが見つかりませんでした。"
                 return
             }
-            let pipeline = LibraryPipeline.apple()
+            let pipeline = ImportPipeline.apple()
             let result = try await pipeline.run(files: files, progress: { update in
                 Task { @MainActor in
                     self.activity = Activity(title: update.stage.localizedTitle, completed: update.completed, total: update.total)
@@ -302,7 +302,7 @@ final class AppModel {
     #endif
 }
 
-extension LibraryPipeline.Stage {
+extension ImportPipeline.Stage {
     var localizedTitle: String {
         switch self {
         case .readingMetadata: "撮影情報を読み込み中"

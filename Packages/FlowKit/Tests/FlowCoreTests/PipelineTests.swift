@@ -23,15 +23,15 @@ private struct FakeToneMeasurer: ToneMeasuring {
     }
 }
 
-final class LibraryPipelineTests: XCTestCase {
+final class ImportPipelineTests: XCTestCase {
     func testEndToEnd() async throws {
         let files = ["0_0.0", "2_0.1", "4_2.0", "172800_2.0", "broken_0"].map { URL(fileURLWithPath: "/card/\($0).raw") }
-        let pipeline = LibraryPipeline(
+        let pipeline = ImportPipeline(
             metadataReader: FakeMetadataReader(),
             analyzer: FakeAnalyzer(),
             maximumConcurrency: 2
         )
-        let stages = LockedArray<LibraryPipeline.Stage>()
+        let stages = LockedArray<ImportPipeline.Stage>()
         let result = try await pipeline.run(files: files, progress: { stages.append($0.stage) })
 
         XCTAssertEqual(result.failures.count, 1)

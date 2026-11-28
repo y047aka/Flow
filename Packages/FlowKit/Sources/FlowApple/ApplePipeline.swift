@@ -2,10 +2,10 @@
 import FlowCore
 import Foundation
 
-public extension LibraryPipeline {
+public extension ImportPipeline {
     /// Apple 純正フレームワークで構成したパイプライン。
-    static func apple(maximumConcurrency: Int? = nil) -> LibraryPipeline {
-        LibraryPipeline(
+    static func apple(maximumConcurrency: Int? = nil) -> ImportPipeline {
+        ImportPipeline(
             metadataReader: ImageIOMetadataReader(),
             analyzer: VisionImageAnalyzer(),
             maximumConcurrency: maximumConcurrency ?? defaultConcurrency
@@ -31,7 +31,7 @@ public extension AutoToneService {
     /// 裏で自動補正を計算する同時実行数。RAW の現像は GPU を使うので、
     /// 画面のプレビュー現像を妨げないよう取り込み時の半分程度に抑える。
     static var backgroundConcurrency: Int {
-        max(1, LibraryPipeline.defaultConcurrency / 2)
+        max(1, ImportPipeline.defaultConcurrency / 2)
     }
 }
 #endif

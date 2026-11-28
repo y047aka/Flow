@@ -84,7 +84,7 @@ Flow/
 ```
 フォルダ選択
  └ RawFileScanner          RAW ファイルを再帰的に列挙
-    └ LibraryPipeline
+    └ ImportPipeline
        1. メタデータ        ImageIO で EXIF（撮影日時・サブ秒・タイムゾーン・GPS・レンズ）
        2. 画像解析          埋め込みプレビュー（1024px）に Vision を適用
                              - FeaturePrint（類似度、revision 2 で固定）: 画像全体 + 2×2 の領域ごと
