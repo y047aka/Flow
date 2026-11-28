@@ -10,8 +10,12 @@ struct GroupDetailView: View {
     /// 情報パネルの開閉（この端末の表示の好みとして覚えておく）。
     @AppStorage("photoInspectorPresented") private var isInspectorPresented = true
 
-    /// 写真の周囲の余白。
+    /// 写真の周囲の余白。Mac は画面が広いので大きめにする（iPad は実機で確認してから調整する）。
+    #if os(macOS)
+    private static let margin: CGFloat = 48
+    #else
     private static let margin: CGFloat = 24
+    #endif
 
     var body: some View {
         let currentID = selectedID ?? group.bestAssetID ?? group.assetIDs.first
