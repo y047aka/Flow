@@ -29,7 +29,7 @@ struct ContentView: View {
             }
             .navigationTitle("Flow")
             .navigationDestination(for: SimilarGroup.self) { group in
-                GroupDetailView(group: group)
+                PhotoDetailView(group: group)
                     .toolbar { toolbarContent }
             }
             .navigationDestination(for: DecisionsRoute.self) { _ in

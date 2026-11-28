@@ -1,9 +1,10 @@
 #if canImport(CoreImage) && canImport(Vision)
+// FlowCore のサービスを Apple 純正フレームワークの実装で組み立てる関数。
 import FlowCore
 import Foundation
 
 public extension ImportPipeline {
-    /// Apple 純正フレームワークで構成したパイプライン。
+    /// Apple 純正フレームワーク（ImageIO / Vision）で構成した取り込みパイプライン。
     static func apple(maximumConcurrency: Int? = nil) -> ImportPipeline {
         ImportPipeline(
             metadataReader: ImageIOMetadataReader(),

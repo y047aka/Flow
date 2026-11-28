@@ -146,8 +146,8 @@ private struct PairComparisonSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
-                PreviewImage(asset: link.previous)
-                PreviewImage(asset: link.next)
+                AssetPreviewImage(asset: link.previous)
+                AssetPreviewImage(asset: link.next)
             }
             HStack {
                 Text("\(link.previous.fileName) → \(link.next.fileName)")
@@ -159,27 +159,6 @@ private struct PairComparisonSheet: View {
         }
         .padding()
         .frame(minWidth: 800, minHeight: 500)
-    }
-}
-
-/// 埋め込みプレビューを縦横比を保って表示する。
-private struct PreviewImage: View {
-    @Environment(AppModel.self) private var model
-    let asset: PhotoAsset
-    @State private var image: CGImage?
-
-    var body: some View {
-        ZStack {
-            if let image {
-                Image(decorative: image, scale: 1).resizable().scaledToFit()
-            } else {
-                ProgressView()
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: asset.id) {
-            image = await model.thumbnails.thumbnail(for: asset.fileURL)
-        }
     }
 }
 

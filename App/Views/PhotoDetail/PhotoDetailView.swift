@@ -1,9 +1,9 @@
 import FlowCore
 import SwiftUI
 
-/// 類似グループの詳細: 現在のプリセットで現像した大きなプレビューと、メンバーのフィルムストリップ。
+/// 写真の詳細画面: 類似グループの写真を、現在のプリセットで現像した大きなプレビューとフィルムストリップで表示する。
 /// 写真の周囲の余白に撮影情報を添え、右側にプリセット・自動補正・スコアをまとめた開閉可能な情報パネルを表示する。
-struct GroupDetailView: View {
+struct PhotoDetailView: View {
     @Environment(AppModel.self) private var model
     let group: SimilarGroup
     @State private var selectedID: PhotoAsset.ID?
@@ -56,7 +56,7 @@ struct GroupDetailView: View {
         .navigationTitle("\(group.assetIDs.count) 枚の類似ショット")
         .inspector(isPresented: $isInspectorPresented) {
             if let id = currentID, let asset = model.catalog?.assets[id] {
-                PhotoInspector(asset: asset, group: group)
+                PhotoInspectorView(asset: asset, group: group)
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 420)
             }
         }

@@ -6,7 +6,7 @@ import SwiftUI
 /// 一般的な写真編集アプリでは調整用の UI を置く場所だが、このアプリは自動現像なので、
 /// 選べるのはプリセットだけにし、あとは自動補正の内容・スコアの表示に充てる。
 /// 撮影情報は詳細画面の写真の周囲の余白に表示する。
-struct PhotoInspector: View {
+struct PhotoInspectorView: View {
     @Environment(AppModel.self) private var model
     let asset: PhotoAsset
     let group: SimilarGroup

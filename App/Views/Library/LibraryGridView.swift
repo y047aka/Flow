@@ -119,26 +119,3 @@ private struct FailureList: View {
         }
     }
 }
-
-/// 埋め込みプレビューの正方形サムネイル。
-struct AssetThumbnail: View {
-    @Environment(AppModel.self) private var model
-    let asset: PhotoAsset
-    let size: CGFloat
-    @State private var image: CGImage?
-
-    var body: some View {
-        Rectangle()
-            .fill(.quaternary)
-            .overlay {
-                if let image {
-                    Image(decorative: image, scale: 1).resizable().scaledToFill()
-                }
-            }
-            .frame(width: size, height: size)
-            .clipped()
-            .task(id: asset.id) {
-                image = await model.thumbnails.thumbnail(for: asset.fileURL)
-            }
-    }
-}

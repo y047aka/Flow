@@ -1,72 +1,6 @@
 import XCTest
 @testable import FlowCore
 
-final class SceneSegmenterTests: XCTestCase {
-    // baseDate は 2023-11-14 22:13:20 UTC。日付判定は UTC・朝 4 時切り替えで行う。
-    let segmenter = SceneSegmenter(configuration: .init(timeZone: TimeZone(identifier: "UTC")!))
-
-    func testSplitsOnlyByShootingDay() {
-        // 撮影間隔が空いても同じ撮影日なら 1 シーン。朝 4 時を越えたら別シーン。
-        let assets = [
-            makeAsset("c.raw", at: 2000),
-            makeAsset("a.raw", at: 0),
-            makeAsset("b.raw", at: 30),
-            makeAsset("d.raw", at: 21000),
-        ]
-        XCTAssertEqual(segmenter.segment(assets).map { $0.map(\.fileName) }, [["a.raw", "b.raw", "c.raw"], ["d.raw"]])
-    }
-
-    func testDistantLocationsOnSameDayStayTogether() {
-        let tokyo = GeoCoordinate(latitude: 35.681, longitude: 139.767)
-        let yokohama = GeoCoordinate(latitude: 35.466, longitude: 139.622)
-        let assets = [makeAsset("a.raw", at: 0, location: tokyo), makeAsset("b.raw", at: 60, location: yokohama)]
-        XCTAssertEqual(segmenter.segment(assets).count, 1)
-    }
-
-    func testMidnightDoesNotSplitBeforeDayStartHour() {
-        // 23:50 と翌 0:03 は同じ撮影日（朝 4 時まで前日扱い）
-        let assets = [makeAsset("a.raw", at: 5800), makeAsset("b.raw", at: 6600)]
-        XCTAssertEqual(segmenter.segment(assets).count, 1)
-    }
-
-    func testDayStartHourSplits() {
-        // 3:46 と 4:03 は別の撮影日
-        let assets = [makeAsset("a.raw", at: 20000), makeAsset("b.raw", at: 21000)]
-        XCTAssertEqual(segmenter.segment(assets).count, 2)
-    }
-
-    func testUndatedAssetsGoLast() {
-        let assets = [makeAsset("x.raw", at: nil), makeAsset("a.raw", at: 0)]
-        XCTAssertEqual(segmenter.segment(assets).map { $0.map(\.fileName) }, [["a.raw"], ["x.raw"]])
-    }
-
-    func testSameSecondIsOrderedByFileName() {
-        let assets = [makeAsset("b.raw", at: 0), makeAsset("a.raw", at: 0)]
-        XCTAssertEqual(segmenter.segment(assets).first?.map(\.fileName), ["a.raw", "b.raw"])
-    }
-}
-
-final class RegroupingTests: XCTestCase {
-    func testStricterThresholdSplitsGroupsAndKeepsIDsStable() {
-        let a = makeAsset("a", at: 0), b = makeAsset("b", at: 2), c = makeAsset("c", at: 4)
-        let analyses: [PhotoAsset.ID: ImageAnalysis] = [
-            a.id: ImageAnalysis(featureVector: vector(angle: 0)),
-            b.id: ImageAnalysis(featureVector: vector(angle: 0.1)),   // 距離 ≈ 0.10
-            c.id: ImageAnalysis(featureVector: vector(angle: 0.45)),  // b との距離 ≈ 0.35
-        ]
-        let loose = Catalog(assets: [a.id: a, b.id: b, c.id: c], analyses: analyses).regrouped(with: .default)
-        let strict = loose.regrouped(with: loose.grouping.with(similarityThreshold: 0.2))
-
-        XCTAssertEqual(loose.scenes.flatMap(\.groups).map(\.assetIDs.count), [3])
-        XCTAssertEqual(strict.scenes.flatMap(\.groups).map(\.assetIDs.count), [2, 1])
-        XCTAssertEqual(strict.grouping.similarityThreshold, 0.2)
-        // 先頭の写真が同じシーン・グループは ID が変わらない
-        XCTAssertEqual(loose.scenes.map(\.id), strict.scenes.map(\.id))
-        XCTAssertEqual(loose.scenes[0].groups[0].id, strict.scenes[0].groups[0].id)
-    }
-}
-
-// 連写判定（1 秒以内）に当たらないよう、見た目の判定のテストは 2 秒間隔で並べる。
 final class SimilarityClustererTests: XCTestCase {
     func testGroupsSimilarConsecutiveShots() {
         let a = makeAsset("a", at: 0), b = makeAsset("b", at: 2), c = makeAsset("c", at: 4), d = makeAsset("d", at: 6)
@@ -175,45 +109,6 @@ final class SimilarityClustererTests: XCTestCase {
     }
 }
 
-final class CameraIdentityTests: XCTestCase {
-    func testIdentityPrefersSerialNumber() {
-        XCTAssertEqual(CaptureMetadata(cameraMake: "Maker", cameraModel: "X1", cameraSerialNumber: " 123 ").cameraIdentity,
-                       .body(make: "Maker", model: "X1", serialNumber: "123"))
-        XCTAssertEqual(CaptureMetadata(cameraMake: "Maker", cameraModel: "X1", cameraSerialNumber: "").cameraIdentity,
-                       .model(make: "Maker", model: "X1"))
-        XCTAssertNil(CaptureMetadata().cameraIdentity)
-    }
-}
-
-final class BestShotSelectorTests: XCTestCase {
-    func testPrefersSharpAndGoodFaces() {
-        let ids = (0..<3).map { _ in UUID() }
-        let analyses: [UUID: ImageAnalysis] = [
-            ids[0]: ImageAnalysis(aestheticsScore: 0.5, sharpness: 0.2, faceCount: 1, minimumFaceQuality: 0.3),  // ブレ・目つむり
-            ids[1]: ImageAnalysis(aestheticsScore: 0.4, sharpness: 0.9, faceCount: 1, minimumFaceQuality: 0.8),
-            ids[2]: ImageAnalysis(aestheticsScore: 0.6, isUtility: true, sharpness: 0.8),
-        ]
-        XCTAssertEqual(BestShotSelector().selectBest(from: ids, analyses: analyses), ids[1])
-    }
-
-    func testTieKeepsFirst() {
-        let ids = [UUID(), UUID()]
-        XCTAssertEqual(BestShotSelector().selectBest(from: ids, analyses: [:]), ids[0])
-    }
-}
-
-final class LinksBySceneTests: XCTestCase {
-    func testLinksBySceneListsConsecutivePairsPerScene() {
-        let assets = [makeAsset("a", at: 0), makeAsset("b", at: 2), makeAsset("c", at: 4), makeAsset("d", at: 86_400)]
-        let catalog = Catalog(assets: Dictionary(uniqueKeysWithValues: assets.map { ($0.id, $0) })).regrouped(with: .default)
-        let links = catalog.linksByScene
-        XCTAssertEqual(catalog.scenes.count, 2)
-        XCTAssertEqual(links[catalog.scenes[0].id]?.map(\.next.fileName), ["b", "c"])
-        XCTAssertEqual(links[catalog.scenes[1].id]?.isEmpty, true)
-        XCTAssertEqual(links[catalog.scenes[0].id]?.map(\.id), [assets[1].id, assets[2].id])
-    }
-}
-
 final class TileComparisonTests: XCTestCase {
     /// 全体は同じ、領域ごとの距離が tileAngle だけ違う 2 枚（2 秒間隔なので連写には当たらない）。
     private func pair(tileAngle: Float) -> ([PhotoAsset], [PhotoAsset.ID: ImageAnalysis]) {
@@ -265,30 +160,5 @@ final class TileComparisonTests: XCTestCase {
     func testSettingsDecodeFromOlderVersion() throws {
         let decoded = try JSONDecoder().decode(GroupingSettings.self, from: Data(#"{"similarityThreshold":0.3,"sceneDistance":500}"#.utf8))
         XCTAssertEqual(decoded, GroupingSettings(similarityThreshold: 0.3, usesTileComparison: true))
-    }
-}
-
-final class FeatureVectorCodingTests: XCTestCase {
-    func testRoundTripAsBytes() throws {
-        let vector = FeatureVector([0, 1.5, -2.25, .pi, Float.leastNonzeroMagnitude])
-        let data = try JSONEncoder().encode(vector)
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"data\""))
-        XCTAssertEqual(try JSONDecoder().decode(FeatureVector.self, from: data), vector)
-    }
-
-    func testDecodesOlderArrayFormat() throws {
-        let decoded = try JSONDecoder().decode(FeatureVector.self, from: Data(#"{"values":[0.5,-1]}"#.utf8))
-        XCTAssertEqual(decoded, FeatureVector([0.5, -1]))
-    }
-
-    func testBytesAreSmallerThanArray() throws {
-        // 実際の特徴ベクトルに近い、桁の多い値（正規化済み 768 次元）
-        let raw = (0..<768).map { sin(Float($0) * 1.618) }
-        let norm = raw.map { $0 * $0 }.sum().squareRoot()
-        let vector = FeatureVector(raw.map { $0 / norm })
-        let encoder = CatalogStore.encoder
-        let bytes = try encoder.encode(vector).count
-        let array = try encoder.encode(["values": vector.values]).count
-        XCTAssertLessThan(bytes, array / 2)
     }
 }

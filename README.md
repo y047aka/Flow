@@ -40,24 +40,38 @@ swift test --package-path Packages/FlowKit
 
 ```
 Flow/
-├── project.yml                 XcodeGen 設定（macOS + iPad の単一マルチプラットフォームターゲット）
-├── App/                        SwiftUI アプリ（UI と状態管理のみ）
+├── project.yml                     XcodeGen 設定（macOS + iPad の単一マルチプラットフォームターゲット）
+├── App/                            SwiftUI アプリ（UI と状態管理のみ）
 │   ├── FlowApp.swift
-│   ├── AppModel.swift          取り込み・プリセット・書き出しの状態管理
-│   ├── ThumbnailProvider.swift
+│   ├── Model/
+│   │   ├── AppModel.swift          状態・起動時の読み込み・保存・ファイルアクセス
+│   │   ├── AppModel+Library.swift  シーンの開閉・プリセット・グループ分けの設定
+│   │   ├── AppModel+Import.swift   フォルダの取り込み
+│   │   ├── AppModel+AutoTone.swift 自動補正の裏での計算（一時停止・再開）
+│   │   └── AppModel+Export.swift   ベストショットの書き出し
+│   ├── Services/
+│   │   └── ThumbnailProvider.swift サムネイルの読み込みとキャッシュ
 │   └── Views/
-└── Packages/FlowKit/           ロジック本体（Swift Package）
-    ├── Sources/FlowCore/       プラットフォーム非依存
-    │   ├── Model/              PhotoAsset, Catalog, ImageAnalysis …
-    │   ├── Grouping/           シーン分割・類似クラスタリング・ベストショット選定
-    │   ├── Develop/            現像レシピ・プリセット・自動補正推定
-    │   └── Pipeline/           処理パイプライン・サービスのプロトコル・保存
-    ├── Sources/FlowApple/      Apple 専用実装
-    │   ├── ImageIOMetadataReader.swift   EXIF / GPS
-    │   ├── PreviewImageLoader.swift      RAW 埋め込みプレビューの高速抽出
-    │   ├── VisionImageAnalyzer.swift     類似度・美しさ・顔の写り・シャープネス
-    │   └── CoreImageRAWDeveloper.swift   CIRAWFilter による現像と書き出し
-    └── Tests/FlowCoreTests/
+│       ├── Root/                   ContentView（ナビゲーション・ツールバー・進捗表示）
+│       ├── Library/                一覧（シーンごとに折り畳めるグリッド）
+│       ├── PhotoDetail/            写真の詳細画面・情報パネル
+│       ├── Grouping/               グループ分けの設定・判定の確認
+│       └── Components/             共通部品（サムネイル・プレビュー画像）
+└── Packages/FlowKit/               ロジック本体（Swift Package）
+    ├── Sources/FlowCore/           プラットフォーム非依存
+    │   ├── Model/                  PhotoAsset, CaptureMetadata, ImageAnalysis, FeatureVector, PhotoScene, Catalog
+    │   ├── Grouping/               シーン分割・類似グループ・ベストショット選定・判定の記録（PhotoLink）
+    │   ├── Develop/                現像レシピ・プリセット・自動補正・書き出し設定
+    │   ├── Import/                 取り込みパイプライン（ImportPipeline）・RAW ファイルの列挙
+    │   ├── Persistence/            カタログの保存（CatalogStore）
+    │   ├── Services/               プラットフォーム固有処理のプロトコル
+    │   └── Support/                汎用ヘルパー（関数型の小道具・並列 map・clamped）
+    ├── Sources/FlowApple/          Apple 専用実装
+    │   ├── AppleFactories.swift    FlowCore のサービスを Apple 版の実装で組み立てる
+    │   ├── Metadata/               EXIF / GPS（ImageIO）・RAW 埋め込みプレビューの抽出
+    │   ├── Analysis/               Vision による解析・シャープネス計算
+    │   └── Develop/                CIRAWFilter による現像と書き出し
+    └── Tests/FlowCoreTests/        ソースと同じフォルダ構成（TestSupport/ にダミー実装）
 ```
 
 ### 層の分け方
@@ -71,7 +85,7 @@ Flow/
 - **値は不変**：モデル（`PhotoAsset`、`Catalog`、`DevelopRecipe` など）のプロパティは `let`。
   変更は `catalog.with(presetID:)` や `catalog.regrouped(by:)` のように、新しい値を返す関数で表す。
 - **ロジックは純粋関数**：グループ分けやスコア計算は `map` / `filter` / `reduce` と、
-  `Functional.swift` の汎用ヘルパー（`chunked(by:)`、`grouped(while:)`、`cumulativeSums()` など）で書く。
+  `Support/Sequence+Functional.swift` の汎用ヘルパー（`chunked(by:)`、`grouped(while:)`、`cumulativeSums()` など）で書く。
 - **現像は関数の合成**：レシピから `CIImage -> CIImage` の調整関数の列を作り、`reduce` で順に適用する。
 - **手続き的に書く箇所（理由付き）**：
   - UI 状態とファイル入出力（`AppModel`）：副作用の実行そのもの。書き出し内容の決定（`exportJobs`）は純粋関数に分けてある。
